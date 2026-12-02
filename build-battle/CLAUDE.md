@@ -23,7 +23,7 @@ Taking ticket NWP-201 end to end in a codebase you did not write, in 40 minutes,
 
 - Skills: `/spec`, `/pr`, `/ship-ready`
 - Subagent: `bug-investigator`, read-only, for diagnosing a report before anyone edits code
-- No hooks. Add your own if you want one.
+- One git hook, off until you enable it: `.githooks/pre-push` runs `npm test` and refuses the push if it fails. Enable it with `git config core.hooksPath .githooks`
 
 ## Workflow rules
 

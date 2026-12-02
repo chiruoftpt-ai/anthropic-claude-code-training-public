@@ -60,3 +60,5 @@ These four explain most of the code, and breaking them is how bugs get in here.
 ## Before you push
 
 Run `npm test`, then `/ship-ready`. The skill checks the rules above, not just formatting.
+
+To have git enforce the first step, enable the repo's pre-push hook once per clone: `git config core.hooksPath .githooks`. It runs `npm test` here whenever a push changes this app, and refuses the push if a test fails or the tests cannot run.
