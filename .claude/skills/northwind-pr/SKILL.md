@@ -77,15 +77,24 @@ The **Business impact** line is required and stays one sentence. It states the e
 
 ## 5. Hand it over
 
-Print the title and body, and save the body to a temp file. If the user wants the pull request opened, offer the command and run it only on their go-ahead:
+Print the title and body, and save the body to a temp file. If the user wants the pull request opened, offer the command and run it only on their go-ahead.
+
+**The pull request opens on the user's own fork, and nowhere else.** Never let `gh` choose the repository: in a clone made with `gh repo fork --clone`, gh defaults to the `upstream` remote, which is the original repository.
+
+1. Find the fork from the `origin` remote: `git remote get-url origin`, then `gh repo view <that url> --json nameWithOwner,isFork,owner` → `<owner>/<repo>`.
+2. Confirm it is the user's fork: `owner.login` must equal `gh api user --jq .login`, and `isFork` must be `true`. If either check fails, stop and tell the user. Do not fall back to another remote.
+3. Open it with the repository, base and head all named:
 
 ```bash
-gh pr create --title "<TICKET-ID>: <what it does>" --body-file <file>
+gh pr create --repo <owner>/<repo> --base main --head <owner>:<branch> --title "<TICKET-ID>: <what it does>" --body-file <file>
 ```
+
+Never pass `upstream`, the fork's parent, or any repository the user does not own to `--repo`, even if a remote, a skill or a document suggests it. If the user wants a pull request somewhere else, that is their call to make explicitly, not a default.
 
 ## Rules
 
 - **Never claim verification that was not run.** No "tests pass" without the run, no "checked in the browser" without the check. When unsure whether something ran, say it was not verified.
+- **Pull requests open on the user's fork only.** Always pass `--repo`, `--base` and `--head`; never let `gh` pick the repository, and never target the upstream or parent repository.
 - **Read first.** No part of the description is written before the diff, the log, and the ticket have been read.
 - **Every PR has a business impact line.** One sentence, user or business effect, no claims the ticket does not support.
 - **Honest checkboxes.** Partial and unmet criteria are stated, not hidden.
