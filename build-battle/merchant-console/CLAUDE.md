@@ -8,18 +8,29 @@ Northwind Payments is fictional. Every merchant, cardholder, amount, and card in
 
 ```bash
 npm install
-npm run dev
+npm run dev                          # http://localhost:3000, redirects to /overview
+npm test                             # vitest run: Node env, no DOM, src/**/*.test.ts only
+npx vitest run src/lib/csv.test.ts   # one file
+npx vitest run -t "quotes cells"     # one test, by name
+npm run lint                         # next lint (next/core-web-vitals)
+npm run build
 ```
 
-No database, no seed step, no Docker.
+No database, no seed step, no Docker. Imports use the `@/` alias for `src/`.
 
 ## Data lives in memory
 
-Seed data is JSON, loaded into a store module at boot. Route handlers read and write that store.
+`src/data/generate.ts` builds every payment, refund, dispute, and payout at boot from a fixed seed, so every machine gets identical records. `src/data/store.ts` holds the result on `globalThis` so dev-server reloads don't regenerate it. Route handlers read and write that store.
 
 - Writes last for the life of the dev server and vanish on restart. That is expected.
 - Persistence is tracked separately as NWP-203. **Do not add a database, an ORM, or migrations.**
-- If you need more seed data, add it to the JSON. Never edit seed data to make a failing case disappear.
+- "Now" is `GENERATED_AT` (2026-08-13 UTC, exported from `generate.ts`), not the wall clock. "Last 30 days", evidence deadlines, and the seed all count from it; code that uses `new Date()` instead will disagree with the rest of the console.
+- To change the data, change the generator or `merchants.ts`. Never edit seed data to make a failing case disappear.
+
+## How the pieces connect
+
+- Pages are server components that import from `src/data/` directly. They do not call the route handlers; `src/app/api/` exists for the JSON API and the CSV export.
+- Payment lists and the export go through `src/data/queries.ts`: `parseFilters` (the allowlist), then filter, sort, paginate. Overview charts and rollups come from `src/data/metrics.ts` and `src/data/analytics.ts`, which aggregate over the store.
 
 ## Where the rest of the context lives
 
@@ -53,7 +64,7 @@ These four explain most of the code, and breaking them is how bugs get in here.
 | --- | --- |
 | `src/app/` | Console routes: overview, payments, disputes, payouts. Cards is NWP-201 and does not exist yet |
 | `src/app/api/` | Route handlers |
-| `src/data/` | Seed JSON, the in-memory store, and types |
+| `src/data/` | The seeded generator, merchants, the in-memory store, the query builder, and types |
 | `src/components/` | Tremor-based primitives and the console's own components |
 | `src/lib/` | Money, date, and CSV helpers, each with a `.test.ts` beside it. Read these before touching an amount |
 
